@@ -64,10 +64,16 @@ processResources {
     inputs.property "loader_version", project.loader_version
     filteringCharset "UTF-8"
 
+    def replaceProperties = [
+        version          : project.version.toString(),
+        minecraft_version: providers.gradleProperty("minecraft_version").get(),
+        loader_version   : providers.gradleProperty("loader_version").get()
+    ]
+    
+    inputs.properties(replaceProperties)
+    
     filesMatching("fabric.mod.json") {
-        expand "version": project.version,
-                "minecraft_version": project.minecraft_version,
-                "loader_version": project.loader_version
+        expand(replaceProperties)
     }
 }
 
