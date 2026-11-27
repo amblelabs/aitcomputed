@@ -5,15 +5,15 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.ITurtleAccess;
-import loqor.ait.api.KeyedTardisComponent;
-import loqor.ait.api.TardisComponent;
-import loqor.ait.core.AITItems;
-import loqor.ait.core.item.KeyItem;
-import loqor.ait.core.tardis.Tardis;
-import loqor.ait.core.tardis.dim.TardisDimension;
-import loqor.ait.core.tardis.manager.ServerTardisManager;
-import loqor.ait.data.properties.Value;
-import loqor.ait.registry.impl.TardisComponentRegistry;
+import dev.amble.ait.api.tardis.KeyedTardisComponent;
+import dev.amble.ait.api.tardis.TardisComponent;
+import dev.amble.ait.core.AITItems;
+import dev.amble.ait.core.item.KeyItem;
+import dev.amble.ait.core.tardis.Tardis;
+import dev.amble.ait.core.world.TardisServerWorld;
+import dev.amble.ait.core.tardis.manager.ServerTardisManager;
+import dev.amble.ait.data.properties.Value;
+import dev.amble.ait.registry.impl.TardisComponentRegistry;
 import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,13 +42,13 @@ public class VortexPeripheral implements IPeripheral {
 	}
 
 	private boolean hasKey(int slot, UUID tardis) {
-		ItemStack stack = this.turtle.getInventory().getStack(slot);
-		if (!(stack.getItem() instanceof KeyItem)) return false;
+	    ItemStack stack = this.turtle.getInventory().getStack(slot);
+		if (!(stack.getItem() instanceof KeyItem key)) return false;
 
 		if (stack.isOf(AITItems.SKELETON_KEY)) return true;
-
-		Tardis found = KeyItem.getTardis(this.turtle.getLevel(), tardis);
-		return tardis.equals(found.getUuid());
+	
+			Tardis found = key.getTardis(this.turtle.getLevel(), stack);
+			return found != null && tardis.equals(found.getUuid());
 	}
 	private Tardis getTardis(UUID tardis) {
 		return ServerTardisManager.getInstance().demandTardis(this.turtle.getLevel().getServer(), tardis);
@@ -61,10 +61,9 @@ public class VortexPeripheral implements IPeripheral {
 	 */
 	@LuaFunction
 	public final String findTardisId() {
-		Tardis found = TardisDimension.get(turtle.getLevel()).orElse(null);
-		if (found == null) return "";
-
-		return found.getUuid().toString();
+	    if (!(turtle.getLevel() instanceof TardisServerWorld tardisWorld)) return "";
+	
+		return tardisWorld.getTardis().getUuid().toString();
 	}
 
 	/**

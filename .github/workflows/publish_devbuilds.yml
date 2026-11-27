@@ -1,50 +1,84 @@
-name: Automated donator builds
+name: Automated Builds
 
 on:
+  workflow_dispatch:
   push:
-    branches: [ "trunk" ]
-  pull_request:
-    branches: [ "trunk" ]
+      paths:
+        - src/**
+        - build.gradle
+        - gradle.properties
+        - settings.gradle
+        - gradle/**
+        - gradlew
+        - gradlew.bat
+        - versioning.gradle
+        - .github/workflows/publish-devbuilds.yml
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
     permissions:
       contents: read
 
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+    - uses: actions/checkout@v7
 
-      # Configure Gradle for optimal use in GitHub Actions, including caching of downloaded dependencies.
-      # See: https://github.com/gradle/actions/blob/main/setup-gradle/README.md
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v3.1.0
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-      - name: Run datagen
-        run: ./gradlew runDatagen
+    - name: Set up JDK 25
+      uses: actions/setup-java@v6
+      with:
+        java-version: '25'
+        distribution: 'microsoft'
+        cache: 'gradle'
 
-      - name: Build
-        run: ./gradlew build
+    - name: Restore DataGen cache
+      id: cache-restore
+      uses: actions/cache/restore@v6
+      with:
+        path: src/main/generated
+        key: datagen-${{ github.run_id }}
+        restore-keys:
+          datagen-
 
-      - name: Send webhook message
-        uses: DrTheodor/discord-webhook-upload-action@v1.2
-        with:
-          url: ${{ secrets.WEBHOOK_URL }}
-          file: 'build/libs/*'
-          username: THE COMPUTER
-          avatar: 'https://static.wikia.nocookie.net/minecraftstorymode/images/4/40/AD_PAMA_Smiley.png/revision/latest?cb=20170827210830'
-          commit: '> :sparkles: [%MESSAGE%](<%LINK%>) by [%AUTHOR%](<%AUTHOR_LINK%>)'
-          message: |
-            <:new1:1253371736510959636><:new2:1253371805734015006> New `AIT: Computed` dev build `#${{ github.run_number }}`:
-            %COMMITS%
-      - name: Publish artifacts
-        uses: actions/upload-artifact@v3
-        with:
-          name: Package
-          path: build/libs
+    - name: Run DataGen
+      run: ./gradlew --configuration-cache runDatagen
+
+    - name: Save DataGen cache
+      id: cache-save
+      uses: actions/cache/save@v6
+      with:
+        path: src/main/generated
+        key: ${{ steps.cache-restore.outputs.cache-primary-key }}
+    
+    - name: Build
+      run: ./gradlew --configuration-cache build
+
+    - name: Publish artifacts
+      uses: drtheodor/discord-webhook-upload-action@v0.4
+      with:
+        url: ${{ secrets.DEV_BUILDS }}
+        username: THE COMPUTER
+        avatar: 'https://static.wikia.nocookie.net/minecraftstorymode/images/4/40/AD_PAMA_Smiley.png/revision/latest?cb=20170827210830'
+        
+        message: |
+          <:new1:1253371736510959636><:new2:1253371805734015006> New `AIT: Computed` dev build [**`#${{ github.run_number }}`**](<https://github.com/amblelabs/ait/actions/runs/${{ github.run_id }}>):
+          ${commits}
+          
+        file: |
+          build/libs/*.jar
+          !build/libs/*-sources.jar
+
+    - name: Send failure notice
+      if: failure()
+      uses: drtheodor/discord-webhook-upload-action@v0.4
+      with:
+        url: ${{ secrets.DEV_BUILDS }}
+        username: THE COMPUTER
+        avatar: 'https://static.wikia.nocookie.net/minecraftstorymode/images/4/40/AD_PAMA_Smiley.png/revision/latest?cb=20170827210830'
+        
+        message: |
+          <:al_error:1513885241339678852> New `AIT: Computed` dev build [**`#${{ github.run_number }}`**](<https://github.com/amblelabs/ait/actions/runs/${{ github.run_id }}>) **failed** to build! <a:al_explosion:1467652202356150272>

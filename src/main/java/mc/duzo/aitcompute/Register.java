@@ -1,7 +1,10 @@
 package mc.duzo.aitcompute;
 
 import dan200.computercraft.api.turtle.TurtleUpgradeSerialiser;
-import io.wispforest.owo.registration.reflect.ItemRegistryContainer;
+import dev.amble.lib.container.impl.ItemContainer;
+import dev.amble.lib.container.RegistryContainer;
+import dev.amble.lib.item.AItemSettings;
+import dev.amble.ait.core.AITItemGroups;
 import mc.duzo.aitcompute.common.upgrade.TurtleVortex;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.minecraft.block.Block;
@@ -13,7 +16,7 @@ import net.minecraft.util.Identifier;
 
 public class Register {
 	public static void initialize() {
-		Items.initialize();
+	    RegistryContainer.register(Items.class, Computed.MOD_ID);
 		TurtleUpgrades.initialize();
 	}
 
@@ -27,17 +30,13 @@ public class Register {
 		return output;
 	}
 
-	public static class Items implements ItemRegistryContainer {
-		// public static final Item VORTEX_UPGRADE = register("vortex_upgrade", new Item(new OwoItemSettings().group(AITMod.AIT_ITEM_GROUP).maxCount(1)));
-
-		public static <T extends Item> T register(String name, T entry) {
-			return Register.register(Registries.ITEM, name, entry);
+	public static class Items extends ItemContainer {
+			public static final Item VORTEX_UPGRADE = new Item(
+				new AItemSettings()
+					.group(AITItemGroups.MAIN)
+					.maxCount(1)
+			);
 		}
-
-		public static void initialize() {
-
-		}
-	}
 
 	public static class TurtleUpgrades {
 		public static final Registry<TurtleUpgradeSerialiser<?>> SERIALIZERS = (Registry<TurtleUpgradeSerialiser<?>>) Registries.REGISTRIES.get(TurtleUpgradeSerialiser.registryId().getValue());

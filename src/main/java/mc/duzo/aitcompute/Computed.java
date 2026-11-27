@@ -21,8 +21,8 @@ public class Computed implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Register.initialize();
-
-		registerEvents();
+		Register.TurtleUpgrades.initialize();
+		registerEvents();	
 	}
 
 	private void registerEvents() {
